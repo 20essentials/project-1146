@@ -1,0 +1,67 @@
+<canvas></canvas>
+
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: black;
+  }
+</style>
+
+<script >
+  import { createNoise2D } from "simplex-noise";
+  const canvas = document.querySelector("canvas");
+  const ctx = canvas.getContext("2d");
+  const noise2d = createNoise2D();
+  let width, height;
+
+  function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  // ⚡ Partículas iniciales
+  const particles = Array.from({ length: 400 }, () => ({
+    angle: Math.random() * Math.PI * 2,
+    radius: 50 + Math.random() * (Math.min(width, height) / 2),
+    hue: Math.random() * 360,
+    speed: 0.002 + Math.random() * 0.004,
+    offset: Math.random() * 9999
+  }));
+
+  let tick = 0;
+  function animate() {
+    // Fondo translúcido → deja un rastro psicodélico
+    ctx.fillStyle = "rgba(0,0,0)";
+    ctx.fillRect(0, 0, width, height);
+
+    tick += 0.003;
+
+    for (const p of particles) {
+      // Movimiento orbital + ruido simplex
+      const n = noise2d(Math.cos(p.angle) + p.offset, Math.sin(p.angle) + tick);
+      const r = p.radius + n * 50 * Math.sin(tick * 2); // radio pulsante
+
+      const x = width / 2 + Math.cos(p.angle) * r;
+      const y = height / 2 + Math.sin(p.angle) * r;
+
+      p.angle += p.speed * (1 + n); // velocidad afectada por ruido
+
+      // Color neón arcoíris
+      ctx.fillStyle = `hsl(${(p.hue + tick * 300) % 360}, 100%, 50%)`;
+      ctx.shadowBlur = 20;
+      ctx.shadowColor = ctx.fillStyle;
+
+      // Dibujar partícula
+      ctx.beginPath();
+      ctx.arc(x, y, 2 + Math.sin(tick * 5 + p.offset) * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  animate();
+</script>
